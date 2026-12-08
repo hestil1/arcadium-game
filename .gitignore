@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-server/
+.env
+*.MOV
+*.mp4
+tmp_*
+.DS_Store
+
+.agent/
+docs/

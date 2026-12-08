@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>АРКАДИУМ — Пати-Турнир Аркаврика</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik+Mono+One&family=Rubik:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="arena-canvas"></canvas>
+      <div class="crt-overlay" aria-hidden="true"></div>
+
+      <div class="top-utility-bar">
+        <div id="connection-pill" class="connection-pill connecting">
+          <span class="status-dot"></span>
+          <span id="connection-text">ПОДКЛЮЧЕНИЕ...</span>
+        </div>
+        <button
+          id="mute-btn"
+          type="button"
+          class="icon-btn"
+          title="Включить / выключить звук"
+          aria-pressed="false"
+        >
+          <span id="mute-icon">🔊</span>
+          <span id="mute-label">ЗВУК</span>
+        </button>
+      </div>
+
+      <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+      <main id="screen-entry" class="overlay-screen">
+        <section class="arcade-card entry-card">
+          <div class="card-topline" aria-hidden="true"></div>
+
+          <div class="brand-header">
+            <div id="entry-mascot-stage" class="mascot-stage-box">
+              <div class="mascot-stage-grid" aria-hidden="true"></div>
+              <img
+                id="entry-mascot-preview"
+                src="/assets/arkavrik/base.png"
+                alt="Аркаврик"
+                class="pixel-sprite entry-mascot"
+              />
+              <span id="entry-mascot-tag" class="mascot-stage-tag">АРКАВРИК</span>
+            </div>
+
+            <div class="brand-titles">
+              <div class="brand-kicker-row">
+                <span class="brand-kicker">АРКАДИУМ // TRACK 02</span>
+                <span class="brand-edition-pill">PARTY SHOW • 2–5 ИГРОКОВ</span>
+              </div>
+              <h1 class="arcade-title">ПАТИ-ТУРНИР</h1>
+              <p class="brand-subtitle">
+                5 неоновых арен на реакцию, крафт, стрельбу и выживание
+              </p>
+            </div>
+          </div>
+
+          <div id="entry-quick-guide" class="quick-guide">
+            <span class="guide-badge">СТАРТ ЗА 3 СЕК</span>
+            <span class="guide-step"><b>1.</b> Создай комнату или открой ссылку</span>
+            <span class="guide-sep">&rarr;</span>
+            <span class="guide-step"><b>2.</b> Выбери Аркаврика</span>
+            <span class="guide-sep">&rarr;</span>
+            <span class="guide-step">
+              <b>3.</b> <kbd>WASD</kbd> бег &bull; <kbd>Space</kbd> толчок/огонь &bull;
+              <kbd>E</kbd> стоп/стул &bull; <kbd>ЛКМ</kbd> выстрел
+            </span>
+          </div>
+
+          <div class="form-grid">
+            <div class="field-group nickname-group">
+              <label for="input-nickname" class="field-label">
+                <span>ТВОЙ НИКНЕЙМ</span>
+                <span class="field-label-hint">до 16 симв.</span>
+              </label>
+              <input
+                id="input-nickname"
+                type="text"
+                maxlength="16"
+                placeholder="Например: НеонРекс"
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="field-group">
+              <div class="field-label">
+                <span>ВЫБЕРИ СКИН АРКАВРИКА</span>
+                <span class="field-label-hint">неоновая аура</span>
+              </div>
+              <div id="entry-skin-grid" class="skin-strip"></div>
+            </div>
+          </div>
+
+          <p id="entry-error" class="inline-error hidden" role="alert"></p>
+
+          <div class="entry-actions">
+            <div class="action-panel create-panel">
+              <div class="action-panel-head">
+                <h2 class="panel-subtitle">НОВАЯ КОМНАТА</h2>
+                <span class="action-role-tag host-tag">ХОСТ</span>
+              </div>
+              <p class="panel-hint">Мгновенный код и прямая ссылка для друзей</p>
+              <button id="btn-create-room" type="button" class="arcade-btn primary-btn">
+                СОЗДАТЬ КОМНАТУ
+              </button>
+            </div>
+
+            <div class="action-panel join-panel">
+              <div class="action-panel-head">
+                <h2 class="panel-subtitle">ВОЙТИ ПО КОДУ</h2>
+                <span class="action-role-tag join-tag">В 1 КЛИК</span>
+              </div>
+              <div class="join-row">
+                <input
+                  id="input-room-code"
+                  type="text"
+                  maxlength="6"
+                  placeholder="КОД"
+                  class="code-input"
+                  autocomplete="off"
+                />
+                <button id="btn-join-room" type="button" class="arcade-btn accent-btn">
+                  ВОЙТИ В КОМНАТУ
+                </button>
+              </div>
+              <p id="invite-detected-hint" class="invite-hint hidden">
+                &#10024; Код из ссылки уже подставлен &mdash; жми «Войти в комнату»!
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <section id="screen-lobby" class="overlay-screen hidden">
+        <div class="arcade-card lobby-card">
+          <div class="card-topline" aria-hidden="true"></div>
+
+          <header class="lobby-header">
+            <div class="lobby-room-ticket">
+              <div class="room-code-block">
+                <span class="room-label">КОД КОМНАТЫ</span>
+                <strong id="lobby-room-code" class="room-code-value">-----</strong>
+              </div>
+              <div class="invite-controls">
+                <button id="btn-copy-link" type="button" class="arcade-btn cyan-btn copy-link-btn">
+                  &#128279; СКОПИРОВАТЬ ССЫЛКУ
+                </button>
+                <span id="copy-feedback" class="copy-feedback hidden">&#10003; Скопировано!</span>
+              </div>
+            </div>
+
+            <button id="btn-leave-lobby" type="button" class="arcade-btn ghost-btn">
+              ВЫЙТИ
+            </button>
+          </header>
+
+          <div class="lobby-mode-section">
+            <div class="section-head">
+              <h2 class="panel-subtitle">ФОРМАТ И РЕЖИМ МАТЧА</h2>
+              <span id="lobby-mode-hint" class="min-hint">Выбирает хост</span>
+            </div>
+            <div id="lobby-mode-grid" class="lobby-mode-grid"></div>
+          </div>
+
+          <div class="lobby-body">
+            <div class="lobby-column">
+              <div class="section-head">
+                <h2 class="panel-subtitle">
+                  УЧАСТНИКИ ЛОББИ (<span id="lobby-player-count">0/5</span>)
+                </h2>
+                <span class="min-hint">Минимум 2 игрока</span>
+              </div>
+              <ul id="lobby-players-list" class="players-list"></ul>
+
+              <div class="controls-legend">
+                <div class="legend-title">ШПАРГАЛКА УПРАВЛЕНИЯ</div>
+                <div id="lobby-controls-legend" class="legend-items">
+                  <span><kbd>WASD</kbd> / <kbd>&uarr;&darr;&larr;&rarr;</kbd> &mdash; движение</span>
+                  <span><kbd>Space</kbd> / <kbd>Shift</kbd> &mdash; рывок-толчок (1.5 с)</span>
+                  <span><kbd>E</kbd> / <kbd>Space</kbd> &mdash; STOP / сесть на стул</span>
+                  <span><kbd>Мышь + ЛКМ</kbd> / <kbd>Space</kbd> &mdash; прицел и огонь</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="lobby-column">
+              <div class="section-head">
+                <h2 class="panel-subtitle">ГАРДЕРОБ АРКАВРИКА</h2>
+                <span class="min-hint">У каждого свой скин</span>
+              </div>
+              <div id="lobby-skin-grid" class="lobby-skin-grid"></div>
+            </div>
+          </div>
+
+          <p id="lobby-error" class="inline-error hidden" role="alert"></p>
+
+          <footer class="lobby-footer">
+            <div class="lobby-status-wrap">
+              <span class="lobby-status-dot" aria-hidden="true"></span>
+              <div id="lobby-status-text" class="lobby-status-text">Ожидание игроков...</div>
+            </div>
+            <div class="lobby-footer-buttons">
+              <button id="btn-toggle-ready" type="button" class="arcade-btn accent-btn">
+                Я ГОТОВ!
+              </button>
+              <button id="btn-start-match" type="button" class="arcade-btn primary-btn">
+                НАЧАТЬ МАТЧ
+              </button>
+            </div>
+          </footer>
+        </div>
+      </section>
+
+      <section id="screen-countdown" class="overlay-screen non-blocking hidden">
+        <div class="countdown-box">
+          <div class="countdown-halo" aria-hidden="true"></div>
+          <div id="countdown-caption" class="countdown-caption">ПАТИ-ТУРНИР НАЧИНАЕТСЯ</div>
+          <div id="countdown-number" class="countdown-number">3</div>
+          <div id="countdown-sub" class="countdown-sub">Приготовься к первому раунду!</div>
+        </div>
+      </section>
+
+      <section id="screen-round-intro" class="overlay-screen non-blocking hidden">
+        <div id="round-intro-card" class="arcade-card round-intro-card">
+          <div class="card-topline" aria-hidden="true"></div>
+          <div class="intro-badges-row">
+            <span id="intro-round-badge" class="results-badge">РАУНД 1 ИЗ 5</span>
+            <span id="intro-genre-badge" class="results-badge genre-badge">АРКАДА</span>
+          </div>
+          <h2 id="intro-game-title" class="arcade-title intro-hero-title">ПИЛЫ</h2>
+          <p id="intro-game-rule" class="round-intro-rule">
+            Уворачивайся от пил и толкай соперников под удар!
+          </p>
+          <div id="intro-controls-hint" class="round-intro-controls">
+            WASD — бег • Space — рывок-толчок
+          </div>
+          <div class="intro-timer-row">
+            <div class="intro-progress-track">
+              <div id="intro-progress-fill" class="intro-progress-fill"></div>
+            </div>
+            <span id="intro-seconds-text" class="intro-seconds-text">3.0с</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="screen-round-results" class="overlay-screen non-blocking hidden">
+        <div class="arcade-card round-results-card">
+          <div class="card-topline" aria-hidden="true"></div>
+          <span id="round-results-badge" class="results-badge">ИТОГИ РАУНДА 1/5</span>
+          <h2 id="round-results-title" class="arcade-title">ПОБЕДИТЕЛЬ РАУНДА</h2>
+          <div id="round-results-winner" class="winner-spotlight"></div>
+          <div class="results-table-wrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ИГРОК</th>
+                  <th>РЕЗУЛЬТАТ</th>
+                  <th>+ОЧКИ</th>
+                  <th>ТУРНИР</th>
+                </tr>
+              </thead>
+              <tbody id="round-results-tbody"></tbody>
+            </table>
+          </div>
+          <p id="round-results-next" class="round-results-next">
+            Следующий раунд скоро...
+          </p>
+        </div>
+      </section>
+
+      <section id="screen-hud" class="hud-layer hidden">
+        <div class="hud-top">
+          <div class="hud-left-stack">
+            <div id="hud-round-badge" class="hud-round-badge">РАУНД 1/5 &bull; ПИЛЫ</div>
+            <div id="hud-scoreboard" class="hud-scoreboard"></div>
+          </div>
+
+          <div class="hud-timer-card" id="hud-timer-card">
+            <span class="hud-timer-label">ВРЕМЯ</span>
+            <strong id="hud-timer-value" class="hud-timer-value">75.0</strong>
+          </div>
+        </div>
+
+        <div class="hud-bottom-stack">
+          <div id="hud-spectator-banner" class="hud-spectator-banner hidden">
+            &#128065; РЕЖИМ НАБЛЮДАТЕЛЯ &bull; Вы выбыли и смотрите финал раунда
+          </div>
+
+          <div class="hud-bottom-hint">
+            <span id="hud-controls-text" class="hud-controls-text">WASD — бег • Space — рывок</span>
+            <span id="hud-dash-status" class="hud-ability-pill dash-pill ready">
+              <span id="hud-dash-fill" class="dash-pill-fill"></span>
+              <span id="hud-dash-label" class="dash-pill-label">&#9889; ТОЛЧОК ГОТОВ</span>
+            </span>
+            <span id="hud-context-status" class="hud-ability-pill context hidden">СТАТУС</span>
+            <span id="hud-triple-status" class="hud-ability-pill triple hidden">3X ОГОНЬ</span>
+          </div>
+        </div>
+      </section>
+
+      <div id="touch-controls-layer" class="touch-controls-layer hidden" aria-hidden="true">
+        <div id="touch-joystick-zone" class="touch-joystick-zone">
+          <div id="touch-joystick-base" class="touch-joystick-base">
+            <div class="touch-joystick-crosshair"></div>
+            <div id="touch-joystick-knob" class="touch-joystick-knob"></div>
+          </div>
+        </div>
+
+        <div id="touch-action-zone" class="touch-action-zone">
+          <button
+            id="btn-touch-dash"
+            type="button"
+            class="touch-secondary-btn hidden"
+            aria-label="Рывок"
+          >
+            <span class="touch-secondary-title">РЫВОК</span>
+            <span id="touch-dash-sub" class="touch-secondary-sub">ГОТОВ</span>
+          </button>
+
+          <button
+            id="btn-touch-action"
+            type="button"
+            class="touch-action-btn"
+            data-accent="cyan"
+            aria-label="Действие"
+          >
+            <svg class="touch-action-ring" viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="touch-ring-track" cx="50" cy="50" r="46" />
+              <circle
+                id="touch-action-ring-progress"
+                class="touch-ring-progress"
+                cx="50"
+                cy="50"
+                r="46"
+              />
+            </svg>
+            <span id="touch-action-label" class="touch-action-label">ТОЛЧОК</span>
+            <span id="touch-action-sub" class="touch-action-sub">ГОТОВ</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="portrait-warning" class="portrait-warning hidden" role="status">
+        <div class="portrait-warning-card">
+          <span class="portrait-rotate-icon" aria-hidden="true">&#128241;</span>
+          <p class="portrait-warning-text">
+            Поверните телефон горизонтально для лучшей игры
+          </p>
+          <button
+            id="btn-portrait-continue"
+            type="button"
+            class="arcade-btn cyan-btn portrait-continue-btn"
+          >
+            Продолжить так
+          </button>
+        </div>
+      </div>
+
+      <section id="screen-results" class="overlay-screen hidden">
+        <div class="arcade-card results-card">
+          <div class="card-topline results-topline" aria-hidden="true"></div>
+          <p id="results-reason-badge" class="results-badge results-hero-badge">ТУРНИР ЗАВЕРШЁН</p>
+          <h2 id="results-title" class="arcade-title results-hero-title">ПОБЕДА!</h2>
+
+          <div id="results-winner-spotlight" class="winner-podium"></div>
+
+          <div class="results-table-wrap">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>ИГРОК</th>
+                  <th>РАУНДЫ</th>
+                  <th>ФРАГИ / ТОЛЧКИ</th>
+                  <th>ОЧКИ</th>
+                </tr>
+              </thead>
+              <tbody id="results-tbody"></tbody>
+            </table>
+          </div>
+
+          <p id="results-error" class="inline-error hidden" role="alert"></p>
+
+          <footer class="results-footer">
+            <div id="results-guest-wait" class="lobby-status-text guest-wait-pill hidden">
+              Ожидаем решения хоста (рематч или возврат в лобби)...
+            </div>
+            <div class="results-actions">
+              <button id="btn-rematch" type="button" class="arcade-btn primary-btn rematch-hero-btn">
+                &#8635; РЕМАТЧ
+              </button>
+              <button id="btn-back-to-lobby" type="button" class="arcade-btn cyan-btn">
+                В ЛОББИ
+              </button>
+              <button id="btn-leave-results" type="button" class="arcade-btn ghost-btn">
+                ВЫЙТИ
+              </button>
+            </div>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
